@@ -228,19 +228,20 @@ var badgeSets = {};
 
     function createBadgeFromRole( name, version ) {
     	try {
-    		var badge = document.createElement("img");
-    		badge.className = "chat-badge";
-    		if( badgeSets[ name ] ) {
+    		if( badgeSets[ name ] && badgeSets[ name ].versions && badgeSets[ name ].versions[ version ] ) {
+    			var badge = document.createElement("img");
+    			badge.className = "chat-badge";
     			var badgeImage = badgeSets[ name ].versions[ version ];
     			badge.setAttribute( "src", badgeImage.image_url_1x );
     			badge.setAttribute( "srcset", `${badgeImage.image_url_1x} 1x, ${badgeImage.image_url_2x} 2x, ${badgeImage.image_url_4x} 4x` );
-    			badge.setAttribute( "alt", badgeImage.title );
+    			badge.setAttribute( "alt", badgeImage.title || name );
+    			return badge;
     		}
-    		return badge;
+    		return document.createTextNode(""); // Não cria uma imagem partida se o badge não for encontrado
     	}
     	catch( ex ) {
-    		console.log( "Error parsing badge role", name, version );
-    		return document.createElement("img");
+    		console.log( "Error parsing badge role", name, version, ex );
+    		return document.createTextNode("");
     	}
     }
 
