@@ -149,12 +149,12 @@
 
     var badgeSets = {};
     function loadBadgeSet( id ) {
-    	fetch("https://badges.twitch.tv/v1/badges/global/display?language=en")
+    	fetch("https://static-cdn.jtvnw.net/badges/v1/")
       .then( r => r.json() )
       .then( function( data ) {
     		if( data ) {
     			badgeSets = Object.assign( badgeSets, data.badge_sets || {} );
-    			fetch( "https://badges.twitch.tv/v1/badges/channels/" + id + "/display?language=en" )
+    			fetch( "https://static-cdn.jtvnw.net/badges/v1/" + id + "/display?language=en" )
           .then( r => r.json() )
           .then( function( data ) {
     				if( data ) {
