@@ -149,12 +149,12 @@
 
     var badgeSets = {};
     function loadBadgeSet( id ) {
-    	fetch("https://api.twitch.tv/helix/chat/badges/global")
+    	fetch("https://api.twitch.tv/helix/chat/badges/global/")
       .then( r => r.json() )
       .then( function( data ) {
     		if( data ) {
     			badgeSets = Object.assign( badgeSets, data.badge_sets || {} );
-    			fetch( "https://api.twitch.tv/helix/chat/badges" + id )
+    			fetch( "https://api.twitch.tv/helix/chat/badges/?broadcaster_id=" + id )
           .then( r => r.json() )
           .then( function( data ) {
     				if( data ) {
