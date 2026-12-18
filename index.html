@@ -147,30 +147,42 @@
 		window.scrollTo( 0, document.body.scrollHeight );
 	});
 
-    var badgeSets = {};
-    function loadBadgeSet( id ) {
-    	fetch("https://api.twitch.tv/helix/chat/badges/global/")
-      .then( r => r.json() )
-      .then( function( data ) {
-    		if( data ) {
-    			badgeSets = Object.assign( badgeSets, data.badge_sets || {} );
-    			fetch( "https://api.twitch.tv/helix/chat/badges/?broadcaster_id=" + id )
-          .then( r => r.json() )
-          .then( function( data ) {
-    				if( data ) {
-    					// Merge the sets together
-    					Object.keys( data.badge_sets || {} ).forEach( k => {
-    						if( badgeSets[ k ].versions ) {
-    							badgeSets[ k ].versions = Object.assign( badgeSets[ k ].versions, data.badge_sets[ k ].versions );
-    						}
-    						else {
-    							badgeSets[ k ] = data.badge_sets[ k ];
-    						}
-    					});
-    				}
-    			});
-    		}
-    	});
+var badgeSets = {};
+
+    function parseHelixBadges(dataArray) {
+      if (!Array.isArray(dataArray)) return;
+      dataArray.forEach(set => {
+        if (!badgeSets[set.set_id]) {
+          badgeSets[set.set_id] = { versions: {} };
+        }
+        (set.versions || []).forEach(v => {
+          badgeSets[set.set_id].versions[v.id] = {
+            image_url_1x: v.image_url_1x,
+            image_url_2x: v.image_url_2x,
+            image_url_4x: v.image_url_4x,
+            title: v.title || set.set_id
+          };
+        });
+      });
+    }
+
+    function loadBadgesForChannel(channelName) {
+      if (!channelName) return;
+      // 1. Carregar badges globais via API pública
+      fetch("https://api.ivr.fi/v2/twitch/badges/global")
+        .then(r => r.json())
+        .then(data => {
+          parseHelixBadges(data);
+        })
+        .catch(err => console.error("Erro ao carregar badges globais:", err));
+
+      // 2. Carregar badges específicos do canal
+      fetch("https://api.ivr.fi/v2/twitch/badges/channel?login=" + encodeURIComponent(channelName))
+        .then(r => r.json())
+        .then(data => {
+          parseHelixBadges(data);
+        })
+        .catch(err => console.error("Erro ao carregar badges do canal:", err));
     }
 
     function htmlEntities(html) {
@@ -195,7 +207,7 @@
     	return html;
     }
 
-    function formatEmotes(text, emotes) {
+	function formatEmotes(text, emotes) {
     	var splitText = text.split('');
     	for( var i in emotes ) {
     		var e = emotes[i];
@@ -207,7 +219,7 @@
     				var length = mote[1] - mote[0];
     				var empty = Array.apply(null, new Array(length + 1)).map(function() { return '' });
     				splitText = splitText.slice(0, mote[0]).concat(empty).concat(splitText.slice(mote[1] + 1, splitText.length));
-    				splitText.splice(mote[0], 1, '<img width="28px" height="28px" class="chat-message-emote" src="http://static-cdn.jtvnw.net/emoticons/v1/' + i + '/1.0" srcset="https://static-cdn.jtvnw.net/emoticons/v1/' + i + '/1.0 1x,https://static-cdn.jtvnw.net/emoticons/v1/' + i + '/2.0 2x,https://static-cdn.jtvnw.net/emoticons/v1/' + i + '/3.0 4x">');
+    				splitText.splice(mote[0], 1, '<img width="28px" height="28px" class="chat-message-emote" src="https://static-cdn.jtvnw.net/emoticons/v2/' + i + '/default/dark/1.0" srcset="https://static-cdn.jtvnw.net/emoticons/v2/' + i + '/default/dark/1.0 1x,https://static-cdn.jtvnw.net/emoticons/v2/' + i + '/default/dark/2.0 2x,https://static-cdn.jtvnw.net/emoticons/v2/' + i + '/default/dark/3.0 4x">');
     			}
     		}
     	}
@@ -324,15 +336,7 @@
 		cleanOldMessages();
 	}
     ComfyJS.Init( params.get( "channel" ) );
-    fetch( "https://api.twitch.tv/kraken/users?login=" + params.get( "channel" ), {
-      headers: {
-        "Client-ID": "chmjpfu7cvy0z826l5gaaw6smi5h8j",
-        "Accept": "application/vnd.twitchtv.v5+json",
-      }
-    } ).then( r => r.json() )
-    .then( data => {
-      loadBadgeSet( data.users[ 0 ]._id );
-    });
+	loadBadgesForChannel( params.get( "channel" ) );
   </script>
 </body>
 
